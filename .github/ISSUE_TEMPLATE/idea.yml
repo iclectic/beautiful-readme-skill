@@ -1,0 +1,15 @@
+name: Idea
+description: A palette, a section, a lint rule, or an ecosystem the detector should know.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should change
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A repository or README where it would help
+      description: A public link is the most useful thing you can add.

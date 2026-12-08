@@ -1,0 +1,9 @@
+[package]
+name = "logsift"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.74"
+description = "Tail a log file and keep the lines that contain a substring."
+license = "MIT"
+
+[dependencies]

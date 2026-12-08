@@ -1,0 +1,30 @@
+name: The README it wrote was wrong
+description: A fabricated fact, a command that does not work, or markup that broke on GitHub.
+labels: [bug]
+body:
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What was wrong
+      description: Quote the line from the generated README, and say what is true.
+    validations:
+      required: true
+  - type: textarea
+    id: factsheet
+    attributes:
+      label: Fact sheet
+      description: Output of `python3 scripts/inspect_repo.py /path/to/your/repo`. Remove anything private.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: lint
+    attributes:
+      label: Linter output
+      description: Output of `python3 scripts/lint_readme.py README.md` on the generated file.
+      render: text
+  - type: input
+    id: agent
+    attributes:
+      label: Agent and model
+      placeholder: Claude Code, Cursor, Codex, and the model name if you know it

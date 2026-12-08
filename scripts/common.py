@@ -10,7 +10,7 @@ If you change a hex, change it in both places, then run:
 from __future__ import annotations
 
 import sys
-from typing import Dict, Mapping
+from typing import Dict
 
 # Directories that must not skew language detection. Matched by name, at any depth.
 SKIP_DIRS = {
@@ -53,10 +53,20 @@ FONT_STACK = "Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
 TEXT_ROLES = ("ink", "muted", "accent")
 GRAPHIC_ROLES = ("accent_soft",)
 
+# Corner patterns the hero can draw. Each palette names a default in its
+# "pattern" key, and --motif overrides it. "none" leaves the paper bare.
+MOTIFS = ("arcs", "grid", "contours", "tiles", "none")
+
+# The dark hero puts a faint accent glow behind the wordmark. Text must still
+# pass on the brightest point of that glow, so the contrast check blends the
+# accent into the background at this opacity before measuring.
+DARK_GLOW_OPACITY = 0.10
+
 
 PALETTES: Dict[str, dict] = {
     "ink": {
         "label": "Ink",
+        "pattern": "arcs",
         "vibe": "Default. Documentation, general tools, and any repo without a strong theme.",
         "light": {
             "bg0": "#F7F4EE",
@@ -83,6 +93,7 @@ PALETTES: Dict[str, dict] = {
     },
     "harbor": {
         "label": "Harbor",
+        "pattern": "grid",
         "vibe": "CLIs, infrastructure, systems, and devops tools.",
         "light": {
             "bg0": "#F2F6F6",
@@ -109,6 +120,7 @@ PALETTES: Dict[str, dict] = {
     },
     "orchard": {
         "label": "Orchard",
+        "pattern": "contours",
         "vibe": "Libraries, data, science, and education projects.",
         "light": {
             "bg0": "#F4F6F0",
@@ -135,6 +147,7 @@ PALETTES: Dict[str, dict] = {
     },
     "dusk": {
         "label": "Dusk",
+        "pattern": "tiles",
         "vibe": "Apps, design tools, and frontend projects.",
         "light": {
             "bg0": "#F5F4F8",
@@ -190,8 +203,35 @@ def contrast_ratio(foreground: str, background: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
+def blend(foreground: str, background: str, alpha: float) -> str:
+    """Flatten a translucent foreground onto an opaque background. Returns #RRGGBB."""
+    fg = normalize_hex(foreground)
+    bg = normalize_hex(background)
+    channels = []
+    for index in (1, 3, 5):
+        top = int(fg[index : index + 2], 16)
+        bottom = int(bg[index : index + 2], 16)
+        channels.append(round(top * alpha + bottom * (1 - alpha)))
+    return "#" + "".join(f"{channel:02X}" for channel in channels)
+
+
+def text_backgrounds(colors: dict, scheme: str) -> list[tuple[str, str]]:
+    """Every fill a hero text color can sit on, as (label, hex).
+
+    Both gradient stops, plus, on dark, each stop with the accent glow at
+    full strength. The glow is brightest behind the wordmark.
+    """
+    surfaces = [("bg0", colors["bg0"]), ("bg1", colors["bg1"])]
+    if scheme == "dark":
+        for key in ("bg0", "bg1"):
+            surfaces.append(
+                (f"{key}+glow", blend(colors["accent"], colors[key], DARK_GLOW_OPACITY))
+            )
+    return surfaces
+
+
 def normalize_hex(value: str) -> str:
-    """Return #RRGGBB uppercase-stable lowercase form. Rejects shorthand and alpha."""
+    """Return #RRGGBB in uppercase. Rejects shorthand and alpha."""
     raw = value.strip()
     if raw.startswith("#"):
         raw = raw[1:]
@@ -220,6 +260,11 @@ def xml_escape(text: str) -> str:
     )
 
 
+def html_attr(value: str) -> str:
+    """Escape a value for a double-quoted HTML attribute."""
+    return xml_escape(value).replace('"', "&quot;")
+
+
 def check_palettes() -> list[str]:
     """Return human-readable failures. Empty list means every required pair passes."""
     failures = []
@@ -241,21 +286,23 @@ def check_palettes() -> list[str]:
             if missing:
                 failures.append(f"{name} {scheme} missing {sorted(missing)}")
                 continue
-            backgrounds = (colors["bg0"], colors["bg1"])
+            if palette.get("pattern") not in MOTIFS:
+                failures.append(f"{name} names an unknown pattern {palette.get('pattern')!r}")
+            surfaces = text_backgrounds(colors, scheme)
             for role in TEXT_ROLES:
-                for background in backgrounds:
+                for label, background in surfaces:
                     ratio = contrast_ratio(colors[role], background)
                     if ratio < 4.5:
                         failures.append(
-                            f"{name} {scheme} {role} {colors[role]} on {background} "
+                            f"{name} {scheme} {role} {colors[role]} on {label} {background} "
                             f"is {ratio:.2f}, below AA 4.5"
                         )
             for role in GRAPHIC_ROLES:
-                for background in backgrounds:
+                for label, background in surfaces:
                     ratio = contrast_ratio(colors[role], background)
                     if ratio < 3.0:
                         failures.append(
-                            f"{name} {scheme} {role} {colors[role]} on {background} "
+                            f"{name} {scheme} {role} {colors[role]} on {label} {background} "
                             f"is {ratio:.2f}, below graphical AA 3.0"
                         )
     return failures
@@ -270,16 +317,16 @@ def contrast_report() -> str:
     for name, palette in PALETTES.items():
         for scheme in ("light", "dark"):
             colors = palette[scheme]
-            # The worse stop for dark-on-light text is the darker background.
-            # Report both stops so a gradient cannot hide a failing pair.
+            # Report every surface so a gradient or the glow cannot hide a
+            # failing pair.
             for role in TEXT_ROLES + GRAPHIC_ROLES:
-                for key in ("bg0", "bg1"):
-                    ratio = contrast_ratio(colors[role], colors[key])
+                for label, background in text_backgrounds(colors, scheme):
+                    ratio = contrast_ratio(colors[role], background)
                     need = 4.5 if role in TEXT_ROLES else 3.0
                     mark = "pass" if ratio >= need else "FAIL"
                     lines.append(
                         f"| {name} | {scheme} | {role} | `{colors[role]}` | "
-                        f"`{colors[key]}` | {ratio:.2f} | {mark} |"
+                        f"`{background}` ({label}) | {ratio:.2f} | {mark} |"
                     )
     return "\n".join(lines)
 
@@ -290,7 +337,7 @@ def main(argv: list[str]) -> int:
         if failures:
             print("\n".join(failures), file=sys.stderr)
             return 1
-        print(f"{len(PALETTES)} palettes pass WCAG AA text contrast on both background stops.")
+        print(f"{len(PALETTES)} palettes pass WCAG AA text contrast on every hero surface.")
         return 0
     if "--report" in argv:
         print(contrast_report())

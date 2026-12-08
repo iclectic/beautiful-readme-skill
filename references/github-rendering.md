@@ -1,45 +1,74 @@
 # GitHub rendering
 
-GitHub sanitizes README HTML. A layout that looks right in a local preview can vanish on github.com. Stay inside the set below. When a constraint here conflicts with a visual idea, the constraint wins.
+GitHub sanitizes README HTML. A layout that looks right in a local preview can lose its styling on github.com. Stay inside the set below. When a rule here conflicts with a visual idea, the rule wins.
 
-## Allowed
+Every statement in this file was checked by posting markup to GitHub's markdown API (`POST /markdown`, mode `gfm`) and reading what came back. `scripts/preview.py` runs the same check on any README, and `scripts/lint_readme.py` applies these rules offline.
 
-These are the tags and attributes this skill uses. GitHub's sanitizer allows a wider set (`p`, `h2`–`h6`, `pre`, `code`, `strong`, `em`, `ul`, `ol`, `li`, `br`, `hr`, `blockquote`, `thead`, `tbody`, `tr`, `th`, `td`). Prefer markdown for those, and HTML only where markdown cannot do the job (centering, picture, a badge row).
+## What GitHub keeps
 
 | Need | Use |
 | --- | --- |
-| Center the header | `<div align="center">` … `</div>` |
-| Hero, light and dark | `<picture>`, `<source media="…">`, `<img alt="…" src="…" width="100%">` |
+| Center the header | `<div align="center">` |
+| Hero, light and dark | `<picture>`, `<source media="…" srcset="…">`, `<img alt="…" src="…" width="100%">` |
 | Badge or other link | `<a href="…">` around an `<img>` |
-| Feature grid when cells need more than one line | `<table>`, `<tr>`, `<th>`, `<td>` |
-| A long sample or a roadmap | `<details>`, `<summary>` |
-| A footnote under the demo | `<sub>` |
+| Card grid, before and after | `<table>`, `<tr>`, `<th>`, `<td>` with `width`, `valign`, `align` |
+| A long sample, a roadmap, an FAQ | `<details>`, `<summary>` |
+| A caption under an image | `<sub>` |
 | Keyboard keys | `<kbd>` |
-| Exponents, if a real formula needs one | `<sup>` |
+| Line break inside a cell or a paragraph | `<br>` |
 
-`width` on `<img>` is allowed. `width="100%"` lets the hero scale down on a phone. Do not set a fixed pixel width that forces horizontal scroll.
+Attributes that survive: `align`, `width`, `height`, `valign`, `colspan`, `rowspan`, `title`, `alt`, `href`, `src`, `srcset`, `media`, `open` on `<details>`.
 
-## Not allowed
+GitHub also keeps `<sup>`, `<samp>`, `<mark>`, `<ins>`, `<del>`, `<dl>`, and `<video>`. This skill has no use for them in a default README.
 
-Do not put any of these in a README. GitHub strips them, and a stripped style block leaves unstyled markup that looks broken.
+## What GitHub changes
 
-- `<style>`, `<script>`, `<link>`, `<iframe>`, event handlers (`onclick` and the rest)
-- `class` attributes. There is no stylesheet to attach them to.
-- Inline `style`, including `style="color:…"`, flexbox, grid, and `margin`
-- A raw `<svg>` pasted into the markdown. Gradients and `<text>` get stripped. Commit the SVG and reference it with `<img>`.
-- `<foreignObject>`, external font files, and images inside the SVG
-- Centering with CSS. Use `align="center"`.
-- A heading inside the centered `<div>` that depends on markdown parsing. See the blank-line rule.
+| You write | GitHub does |
+| --- | --- |
+| `style="…"`, `class="…"`, `target`, `bgcolor`, `border`, `onclick` and other handlers | Removes the attribute and keeps the tag |
+| `<style>`, `<script>`, `<iframe>` | Prints the tag as visible text |
+| `<link>`, an inline `<svg>`, `<form>`, `<input>`, `<button>`, `<object>`, `<embed>`, `<canvas>` | Removes the element |
+| `<font>`, `<center>`, `<small>`, `<big>`, `<u>`, `<abbr>` | Removes the tag and keeps the text |
+| `<img src="data:…">` | Removes the image |
+| `id="x"` | Renames it to `user-content-x`. Links to `#x` still work. |
+| An `<img>` with no link around it | Wraps it in a link to the image file |
 
-## The blank-line rule
+So: no inline `style`, no `class`, no `<style>` block. Center with `align="center"`. Size with `width`. Commit SVG files and reference them with `<img>`. Do not paste SVG markup into the README.
 
-In CommonMark, a `<div>` HTML block ends at the next blank line, not at `</div>`. GitHub follows that. A blank line inside the header drops the rest of the block out of the div, and the markdown below it is no longer centered.
+## Markdown inside HTML
 
-Keep the header as one uninterrupted HTML block.
+This is the rule people get wrong, and an earlier version of this file got it wrong too.
+
+A line that follows an HTML tag with no blank line between them is HTML. Markdown on that line is printed as typed, asterisks and all. A blank line switches back to markdown, and the content stays inside the element.
+
+```html
+<div align="center">
+**not bold** and ![not an image](a.svg)
+</div>
+```
+
+```html
+<div align="center">
+
+**Bold**, centered, and parsed as markdown.
+
+</div>
+```
+
+So a blank line inside the centered `<div>` does not break centering. It is what allows markdown there.
+
+Two ways to write the header, both correct:
+
+1. All HTML: `<picture>`, `<p>`, `<a>`, `<img>`, `<b>`. No markdown syntax anywhere inside the div. This is the default, because nothing in it depends on blank lines.
+2. Markdown between blank lines. Use it when the header needs a markdown link or a code span.
+
+Do not indent markdown four spaces inside an HTML block. After the blank line it becomes a code block.
+
+The same rule applies to `<td>` and `<details>`. Put a blank line after the opening tag and before the closing tag when the content is markdown.
 
 ## Light and dark hero
 
-Put the dark `<source>` first. The browser uses the first matching source. The `<img>` is the fallback for clients that ignore `<picture>`, including some email and RSS views. Paths are relative to the README's directory.
+Put the dark `<source>` first. The browser takes the first source that matches. The `<img>` is the fallback for clients that ignore `<picture>`. Paths are relative to the README's directory.
 
 Working example, as used by this repository:
 
@@ -48,68 +77,114 @@ Working example, as used by this repository:
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/banner.svg">
-  <img alt="beautiful-readme — A GitHub README, grounded in the code." src="assets/banner.svg" width="100%">
+  <img alt="beautiful-readme: Write READMEs that are designed and true." src="assets/banner.svg" width="100%">
 </picture>
 </div>
 ```
 
-Both SVG files have to be committed. A `srcset` that 404s falls through looking broken in one theme and fine in the other.
+Both files have to be committed. A `srcset` that returns 404 looks fine in one theme and broken in the other.
 
-Alt text is required on every image, including badges and the demo. Write the claim, not the filename. `alt="banner"` is not alt text. `alt="tinytime — Format durations, and parse them back."` is.
+The older form, two images with `#gh-dark-mode-only` and `#gh-light-mode-only` on the URLs, still works on github.com. Prefer `<picture>`. It also works on other sites that render the README, and it loads one image, not two.
 
-## Badges inside the header
+## Alt text
 
-Markdown image syntax is not reliable inside a `<div>` HTML block, because that block is not parsed as markdown. Use HTML for the badge row.
+Every image needs alt text that states what the image says. The hero's alt is the project name, a colon, and the tagline, so the title exists as text for screen readers and for search.
+
+| Do not write | Write |
+| --- | --- |
+| `alt="banner"` | `alt="tinytime: Format durations, and parse them back."` |
+| `alt="badge"` | `alt="License: MIT"` |
+| `alt="screenshot"` | `alt="The settings page with the dark theme selected."` |
+
+## Badges in the header
+
+Use HTML for the badge row, inside a `<p>`, so it does not depend on the blank-line rule.
 
 ```html
 <p>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/static/v1?label=license&message=MIT&color=1A1714&style=flat-square"></a>
-  <a href="scripts"><img alt="Primary language: Python" src="https://img.shields.io/static/v1?label=language&message=Python&color=1A1714&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/static/v1?label=license&amp;message=MIT&amp;color=1A1714&amp;style=flat-square"></a>
+  <a href="scripts"><img alt="Primary language: Python" src="https://img.shields.io/static/v1?label=language&amp;message=Python&amp;color=1A1714&amp;style=flat-square"></a>
 </p>
 ```
 
-`&` in a URL inside HTML must be written as `&amp;`. `scripts/badges.py` does this. If you hand-edit a URL, escape the ampersands or the sanitizer may cut the query string.
+`scripts/badges.py` writes `&amp;` between query parameters because that is valid HTML. A raw `&` renders the same on GitHub. Do not "fix" either form by hand.
 
-Only shields.io URLs the badge script emits, plus a star-history chart when that section is included. Do not hotlink a generated social card from an image API.
+GitHub proxies remote images, so a badge is a network request to a third party each time the cache expires. Keep remote images to shields.io badges, plus a star-history chart when that section is in.
+
+## Card grid
+
+A table with no header row, one capability per cell. Markdown tables cannot do this: they need a header row, and an empty one renders as a blank gray band.
+
+```html
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Reads the repo first**<br>
+Every sentence traces to a manifest, a lockfile, or a source file.
+
+</td>
+<td width="50%" valign="top">
+
+**Refuses to guess**<br>
+No version badge until the registry confirms the package name.
+
+</td>
+</tr>
+</table>
+```
+
+Two columns. On a phone GitHub does not stack table columns, it shrinks them, and a third column leaves about 100 pixels per cell.
+
+Give every cell in a row the same `width`. Write an even number of cells, or let the last row hold one cell with `colspan="2"`.
 
 ## Details
 
-GitHub renders markdown inside `<details>` when a blank line follows `</summary>`. Use that for a before/after sample or a roadmap. Keep the summary on one line.
+Markdown inside `<details>` needs a blank line after `</summary>`. Keep the summary on one line.
 
 ```html
 <details>
 <summary>The README this replaces</summary>
 
-# my-project
-
-TODO write the readme
+- A list, a table, or a fenced block works here.
 
 </details>
 ```
 
-Do not put a second blank-line-sensitive `<div>` inside the details body unless you are ready to keep that div free of blank lines too.
+Add `open` to show the block expanded on load. Use details for an FAQ, a long option table, or a roadmap. Do not hide the install command in one.
+
+## Alerts
+
+GitHub renders five callouts: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`.
+
+```markdown
+> [!NOTE]
+> Requires Python 3.11 or newer.
+```
+
+At most one in a README, for something that would stop the reader's first run: a required runtime version, a destructive command, a platform that is not supported. Other renderers show it as a plain quote starting with `[!NOTE]`, which is acceptable. An alert is not decoration.
 
 ## Tables
 
-A markdown table is enough for two columns of short cells. Use an HTML table when a cell needs a line break or a code span that a markdown table would choke on.
+A markdown table is right for two or three columns of short cells with a real header row. Use an HTML table when a cell needs a line break, a list, or a code block.
 
-Two columns survive a phone better than four. GitHub does not stack table columns; it scrolls them. A wide flag matrix is harder to read than a short list of the flags that matter.
-
-Do not use `colspan`. Do not rely on `valign` for the design. `width` on a `<th>` is acceptable when a before/after split should be even.
+Four columns is the ceiling. `scripts/lint_readme.py` warns past it. A wide flag matrix reads worse than a short table of the flags that matter.
 
 ## Headings, links, and code
 
-- One visual title, and it lives in the hero image. The first markdown heading is an `##`.
-- Sentence case. GitHub's heading anchors are derived from the visible words, so punctuation-heavy headings produce ugly anchors. Avoid trailing colons and question marks.
-- Relative links for files in the repo (`LICENSE`, `SKILL.md`, `examples/tinytime/README.after.md`). They resolve from the file that contains them, not from the repository root.
-- Fenced code blocks with a language tag. Keep each command a reader is meant to run on its own line.
-- `<kbd>` for a real key chord (`<kbd>Ctrl</kbd> + <kbd>C</kbd>`). Do not wrap ordinary flags in `<kbd>`.
+- One title, and it is in the hero image. The first markdown heading is an `##`.
+- Sentence case. GitHub builds each anchor from the heading's words: lowercase, spaces to hyphens, punctuation removed. `## Quick start` is `#quick-start`. Avoid trailing colons and question marks.
+- Relative links for files in the repo (`LICENSE`, `SKILL.md`, `examples/tinytime/README.md`). They resolve from the file that contains them, and they keep working on forks and branches.
+- Fenced code blocks with a language tag. GitHub adds a copy button to each one, so put a command the reader runs in its own block, with no `$` prompt.
+- Keep code lines under about 80 characters. A phone shows about 40 before the block scrolls sideways.
+- `<kbd>` for a real key chord (`<kbd>Ctrl</kbd> + <kbd>C</kbd>`). Do not wrap flags in `<kbd>`.
 
 ## Images other than the hero
 
-- A screenshot or GIF that already exists in the repo can be an `<img>` with alt text and a `width`.
-- If no image exists, omit the demo. Do not commit a stock photo, a fake terminal, or a placeholder into someone else's repository. The placeholder in this skill's own README is a declared empty slot, and it says so in the image.
-- Star-history is a third-party image. Include it only for a public `owner/repo` you have confirmed, and only on a landing-page README. Open the URL before committing.
+- A screenshot or GIF that already exists in the repo can be an `<img>` with alt text and `width="100%"` or a pixel width of 720 or less. GitHub adds `max-width: 100%`, so the image scales down on a phone.
+- If no image exists, omit the demo. Do not commit a stock photo, a fake terminal, or a placeholder frame.
+- Keep a GIF under about 5 MB. Larger files load slowly on mobile data, and GitHub's image proxy rejects very large ones.
+- Star-history is a third-party image. Include it only for a public `owner/repo` you confirmed, and only on a landing-page README. Open the URL before you commit it.
 
 ```html
 <div align="center">
@@ -123,17 +198,28 @@ Do not use `colspan`. Do not rely on `valign` for the design. `width` on a `<th>
 </div>
 ```
 
-Replace `OWNER/REPO`. If you do not know them, leave the section out. An empty chart is noise.
+Replace `OWNER/REPO` with the real path. If you do not know it, leave the section out. The linter reports a leftover `OWNER/REPO` as an error.
 
 ## Mobile
 
-The hero's viewBox is the mobile strategy. 960 by 400 means a 360px-wide phone renders the wordmark near 27px and a short tagline near 14px. A 1600-pixel banner would cut that in half.
+A phone shows the README about 340 pixels wide.
 
-Under the image, the one-line pitch is HTML, at the body's font size. Do not put a paragraph of explanation inside the SVG.
+| Element | At 340 px |
+| --- | --- |
+| Hero, 960 by 400 viewBox | Scales to 0.35. The wordmark is about 25 px and the tagline about 12 px. |
+| Sentence under the hero | Body size, 16 px. Put the full pitch here, not in the SVG. |
+| Badge row | Three or four badges fit on one line. Six wraps to two. |
+| Two-column table | Fits, and the text wraps inside the cells. |
+| Code block | About 40 characters before it scrolls. |
 
-Avoid:
+Avoid ASCII art wider than 40 columns, tables wider than four columns, and commands that only work when the reader scrolls sideways. Break a long command across lines with `\`.
 
-- ASCII art wider than about 60 columns
-- Tables with more than three columns
-- Code samples that only work if the reader scrolls sideways. Break a long command, or show the two-line form.
-- A badge row so long it wraps into a messy stack. Four badges is plenty. Six is the ceiling.
+## Check the result
+
+```bash
+python3 scripts/lint_readme.py README.md
+python3 scripts/preview.py README.md --check
+python3 scripts/preview.py README.md --out preview.html --theme dark
+```
+
+The linter is offline and catches the rules above. The preview sends the file to GitHub's markdown API, reports every tag and attribute GitHub removed, and writes an HTML page that looks like the repository view. Both exit non-zero on a problem.

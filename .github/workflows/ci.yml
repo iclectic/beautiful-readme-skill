@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  skill:
+    name: Skill (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # The scripts and the tests use the standard library only, so there is
+      # nothing to install.
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Palette contrast (WCAG AA)
+        run: python scripts/common.py --check
+      - name: Lint this README and the example READMEs
+        run: python scripts/lint_readme.py --strict README.md examples/*/README.md
+      - name: Install script
+        run: |
+          sh install.sh --dir "$RUNNER_TEMP/skills"
+          python "$RUNNER_TEMP/skills/beautiful-readme/scripts/inspect_repo.py" examples/logsift
+
+  examples:
+    name: Example projects
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # The example READMEs quote these commands, so they have to keep working.
+      - name: tinytime
+        working-directory: examples/tinytime
+        run: |
+          python -m pip install -e ".[test]"
+          python -m pytest
+      - name: logsift
+        working-directory: examples/logsift
+        run: |
+          cargo test
+          cargo run --quiet -- --help

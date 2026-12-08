@@ -2,31 +2,40 @@
 <!--
   Dark hero template for beautiful-readme.
 
-  Same geometry as banner-template.svg so the light and dark heroes do not
-  jump when the theme changes. scripts/generate_banner.py fills the
-  placeholders from the dark scheme of the chosen palette. Keep the two templates aligned
-  if you move a shape.
+  Same geometry as banner-template.svg, so the hero does not jump when the
+  viewer's theme changes. Where the light template has a paper sheen, this
+  one has a faint accent glow behind the wordmark. Its peak opacity must
+  match DARK_GLOW_OPACITY in scripts/common.py, because the contrast check
+  measures text against the glow at full strength.
+
+  Keep the two templates aligned if you move a shape. The same GitHub rules
+  apply: no script, no foreignObject, no style element, no external href.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="{{W}}" height="{{H}}" viewBox="0 0 {{W}} {{H}}" role="img" aria-labelledby="title desc">
   <title id="title">{{NAME}}</title>
-  <desc id="desc">{{TAGLINE}}</desc>
+  <desc id="desc">{{DESC}}</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="{{BG0}}"/>
       <stop offset="100%" stop-color="{{BG1}}"/>
     </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="{{ACCENT}}" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="{{ACCENT}}" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame">
+      <rect width="{{W}}" height="{{H}}" rx="{{RADIUS}}"/>
+    </clipPath>
+{{MOTIF_DEFS}}
   </defs>
-  <rect width="960" height="400" fill="url(#bg)"/>
-  <g fill="none" stroke="{{MOTIF}}" stroke-width="1.5">
-    <circle cx="980" cy="-20" r="170"/>
-    <circle cx="980" cy="-20" r="250"/>
-    <circle cx="980" cy="-20" r="330"/>
-    <circle cx="-20" cy="420" r="110"/>
-    <circle cx="-20" cy="420" r="180"/>
+  <g clip-path="url(#frame)">
+    <rect width="{{W}}" height="{{H}}" fill="url(#bg)"/>
+    <rect width="{{W}}" height="{{H}}" fill="url(#glow)"/>
+{{MOTIF}}
   </g>
-  <circle cx="980" cy="-20" r="210" fill="none" stroke="{{ACCENT}}" stroke-opacity="0.55" stroke-width="1.5"/>
-  <rect x="452" y="{{RULE_Y}}" width="56" height="4" rx="2" fill="{{ACCENT}}"/>
-  <text x="480" y="{{NAME_Y}}" text-anchor="middle" fill="{{INK}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{NAME_SIZE}}" font-weight="700">{{NAME}}</text>
-  <text x="480" y="{{TAG_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE}}</text>
-  <text x="480" y="{{TAG2_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE2}}</text>
+  <rect x="0.75" y="0.75" width="{{W_IN}}" height="{{H_IN}}" rx="{{RADIUS}}" fill="none" stroke="{{LINE}}" stroke-width="{{BORDER}}"/>
+{{KICKER}}
+  <text x="{{CX}}" y="{{NAME_Y}}" text-anchor="middle" fill="{{INK}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{NAME_SIZE}}" font-weight="700" letter-spacing="{{NAME_TRACK}}">{{NAME}}</text>
+  <text x="{{CX}}" y="{{TAG_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE}}</text>
+  <text x="{{CX}}" y="{{TAG2_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE2}}</text>
 </svg>

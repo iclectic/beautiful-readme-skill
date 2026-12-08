@@ -2,7 +2,7 @@
 
 Build the README from this catalog. Copy a section only when its "include when" line is true. Padding a page with empty sections is how READMEs start to look generated.
 
-The header (hero, badges, one-liner) is always centered HTML, with no blank lines inside the `<div>`. Everything from the first `##` down is normal markdown.
+The header (hero, one-liner, badges, and the optional link row) is centered HTML inside one `<div align="center">`. Everything from the first `##` down is normal markdown. Wording rules are in `references/voice.md`. Markup rules are in `references/github-rendering.md`.
 
 ## Default order
 
@@ -11,37 +11,39 @@ Drop any row whose include rule fails. Do not backfill.
 ### Library
 
 1. Hero
-2. Badge row
-3. One-liner
-4. Feature grid
-5. Install
-6. Quickstart
-7. Usage
-8. API or options
-9. Config, if any
-10. Contributing
-11. License
+2. One-liner
+3. Badge row
+4. Link row, if the README has five or more sections
+5. Feature grid
+6. Install
+7. Quick start
+8. Usage
+9. API or options
+10. Config, if any
+11. Contributing
+12. License
 
 ### CLI
 
 1. Hero
-2. Badge row
-3. One-liner
-4. Install
-5. Quickstart (install, one command, what it prints)
-6. Usage (command table)
-7. Config, if any
-8. Contributing
-9. License
+2. One-liner
+3. Badge row
+4. Link row, if the README has five or more sections
+5. Install
+6. Quick start (one command, and what it prints)
+7. Usage (command table)
+8. Config, if any
+9. Contributing
+10. License
 
 ### App
 
 1. Hero
-2. Badge row
-3. One-liner
+2. One-liner
+3. Badge row
 4. Demo
 5. Feature grid
-6. Quickstart
+6. Quick start
 7. Config
 8. Roadmap, if one exists
 9. Contributing
@@ -50,9 +52,9 @@ Drop any row whose include rule fails. Do not backfill.
 ### API
 
 1. Hero
-2. Badge row
-3. One-liner
-4. Quickstart (one authenticated request, if auth is real)
+2. One-liner
+3. Badge row
+4. Quick start (one request, with auth only if auth is real)
 5. Endpoints or operations
 6. Config
 7. Errors, if the repo documents them
@@ -63,17 +65,27 @@ Drop any row whose include rule fails. Do not backfill.
 Use this when the repo's job is to be shown to someone who might adopt it. It is the library order with two additions near the top.
 
 1. Hero
-2. Badge row
-3. One-liner
+2. One-liner
+3. Badge row
 4. Star line
-5. Before and after
-6. Feature grid
-7. Quickstart
-8. Demo, if you have a real image or this repo is explicitly a slot for one
-9. Contributing
-10. License
+5. Demo, if a real image exists
+6. Before and after
+7. Feature grid
+8. Quick start
+9. Usage
+10. FAQ, if real questions exist
+11. Contributing
+12. License
 
 Product libraries, CLIs, and APIs do not get a star line or a before/after. Those read as a pitch. This repository uses the landing-page order because the README is the demo.
+
+### Unknown
+
+When the type is `unknown`, read the code and choose one of the orders above. If nothing fits, use: hero, one-liner, badge row, quick start, usage, license.
+
+### Monorepo
+
+When the detector reports a workspace, the root README is an index. Hero, one-liner, badge row, a table of packages (name, path, one sentence each, taken from each member's manifest), the commands that run from the root, contributing, license. Do not document every package's API at the root. Link to each package's own README.
 
 ## Sections
 
@@ -81,19 +93,19 @@ Product libraries, CLIs, and APIs do not get a star line or a before/after. Thos
 
 Include when: always.
 
-Generate both SVGs. Follow `references/github-rendering.md` for the `<picture>` block. Alt text is the name, a dash, and the tagline.
+Generate both SVGs. Follow `references/github-rendering.md` for the `<picture>` block. Alt text is the name, a colon, and the tagline. Palette, pattern, and eyebrow are in `references/design-system.md`.
 
 ### Badge row
 
 Include when: at least one badge survived `scripts/badges.py`. A single license or language badge is enough. No row is better than a fake row.
 
-Place it in the centered header, directly under the one-liner or directly under the hero. One line. See the design system for color, order, and the list of badges that are never allowed.
+Place it in the centered header, directly under the one-liner. One line. See the design system for color, order, and the list of badges that are never allowed.
 
 ### One-liner
 
 Include when: always.
 
-One sentence under the hero, in a `<p>`, saying what the project does for the reader. It is not a second copy of the SVG tagline. If the manifest `description` is a real sentence, start from it. If it is empty, "TODO", or "A new project", ask the user for one sentence and stop there.
+One or two sentences under the hero, in a `<p>`, saying what the project does for the reader. It is not a second copy of the SVG tagline. If the manifest `description` is a real sentence, start from it. If it is empty, "TODO", or "A new project", ask the user for one sentence and stop there.
 
 ### Star line
 
@@ -107,11 +119,27 @@ One line, in the header, under the badges. ⭐ is allowed here and nowhere else.
 
 Rewrite the second half so it is specific to the project. Do not add a star-count badge next to it.
 
+### Link row
+
+Include when: the README has five or more `##` sections. Shorter pages do not need navigation.
+
+Three to five links to the sections a visitor wants first, in the header under the badges, separated by a middle dot.
+
+```html
+<p>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#config">Config</a>
+</p>
+```
+
+Each target is the heading's anchor: lowercase, spaces to hyphens, punctuation removed. `scripts/lint_readme.py` reports a link whose heading does not exist.
+
 ### Demo
 
 Include when: an image or GIF already in the repo shows the product, or the user just handed you a path. For an app with no image, ask once. If they have nothing, omit the section.
 
-Do not invent a screenshot. Do not leave a "replace me" frame in someone else's README. The frame in this skill's README is part of the product description, and the alt text says it is a placeholder.
+Do not invent a screenshot, and do not leave a "replace me" frame in a README. An empty slot is worse than no slot.
 
 ```html
 <div align="center">
@@ -120,6 +148,8 @@ Do not invent a screenshot. Do not leave a "replace me" frame in someone else's 
   <source media="(prefers-color-scheme: light)" srcset="assets/demo.svg">
   <img alt="What the image actually shows." src="assets/demo.svg" width="720">
 </picture>
+<br>
+<sub>One line saying what the reader is looking at.</sub>
 </div>
 ```
 
@@ -127,62 +157,80 @@ A CLI demo is usually a fenced transcript of a command and its real output, not 
 
 ### Feature grid
 
-Include when: you can name at least three capabilities that are visible in the code, the manifest, or the existing docs. Fewer than three: write a short paragraph instead of a table with one lonely row.
+Include when: you can name at least three capabilities that are visible in the code, the manifest, or the existing docs. Fewer than three: write a short paragraph, not a table with one lonely row.
 
-Two columns. The left cell is the capability. The right cell is the evidence, in one sentence.
+Use the card grid: an HTML table with no header row, two columns, one capability per cell. Each cell is a bold label of two to four words, a `<br>`, and one sentence of evidence. Four or six cells. With three or five, the last cell spans both columns with `colspan="2"`.
 
-```markdown
-| | |
-| --- | --- |
-| **Inspect** | Reads the manifest, entry points, scripts, license, and CI. |
-| **Layout** | Picks the library, CLI, app, or API section order. |
-| **Hero** | Writes a light SVG and a dark SVG from the palette. |
+```html
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Two functions**<br>
+`format_duration` and `parse_duration`, and each reverses the other.
+
+</td>
+<td width="50%" valign="top">
+
+**No dependencies**<br>
+The package imports only the standard library.
+
+</td>
+</tr>
+</table>
 ```
 
-No emoji in the cells. No "blazing fast", "seamless", or "powerful" unless you measured it and can say the measurement.
+The blank lines inside each `<td>` are required. Without them the bold markers and code spans print as typed.
+
+Do not write a markdown table with an empty header (`| | |`). GitHub renders the empty header as a blank gray band above the first row.
+
+No emoji in the cells. No "blazing fast", "seamless", or "powerful". See `references/voice.md` for what a feature cell should say.
 
 ### Install
 
-Include when: you have a command with high confidence from `install_hints`, or the existing README shows a command that matches the manifest (the package name matches, the lockfile matches the package manager).
+Include when: the fact sheet marks at least one install command `USE`.
 
-Print the high-confidence command. A local install (`pip install -e .`, `npm install`, `cargo install --path .`) is the right default when you cannot confirm a registry release.
+Print that command. A local install (`pip install -e .`, `npm install`, `cargo install --path .`, `go install .`) is always safe, because it does not depend on a registry.
 
-Do not print `npm install some-name`, `pip install some-name`, or `cargo install some-name` while the hint is low confidence. Ask the user whether it is published, or stay with the local command.
+A registry command (`npm install name`, `pip install name`, `cargo install name`) is allowed only when `scripts/check_published.py` returned `confirmed`. A name in a manifest is not a release. The name may be unpublished, or it may belong to someone else's package, and then the README would tell readers to install a stranger's code.
 
-Show one path. A matrix of npm, yarn, pnpm, and bun is noise unless more than one lockfile is actually in the repo. Prefer the lockfile that is present.
+When the project is not published and has a GitHub remote, show the clone step with the real URL from the fact sheet, then the local install. With no remote, start from "from a checkout of this repository".
 
-### Quickstart
+Show one path. A matrix of npm, yarn, pnpm, and bun is noise unless more than one lockfile is in the repo. Use the package manager whose lockfile is present.
+
+State a version requirement the manifest declares (`requires-python`, `engines.node`, `rust-version`, the `go` directive) in one sentence above the command.
+
+### Quick start
 
 Include when: always, if there is any way to run or import the project. If there is not, say what is missing in a sentence rather than inventing a session.
 
 The smallest path to a result: the install from the previous section, then one command or a few lines of code that call a real entry point. Thirty seconds, not a tour.
 
 ~~~~markdown
-## Quickstart
-
-```bash
-pip install -e .
-```
+## Quick start
 
 ```python
-import tinytime
-print(tinytime.format_duration(90))
+from tinytime import format_duration
+
+format_duration(3725)  # "1h 2m 5s"
 ```
 ~~~~
 
-The code in the fence must be a subset of the real API. If you only saw `format_duration` called in the existing README or the source, that is the example. Do not add a second function to make the block look complete.
+The code in the fence must be a subset of the real API. If you only saw `format_duration` in the source, that is the example. Do not add a second function to make the block look complete.
+
+Show the result. For a library, a comment with the return value. For a CLI, the output in a second block. Get the output by running the command, or from the repo's tests or docs. If you cannot run it and cannot find it, show the command alone.
 
 ### Usage
 
 Include when: there is more to show than the quickstart (several commands, several calls, a non-obvious flag).
 
-CLI: a table of commands and flags you found in `--help` output, a clap/click definition, or the existing docs. Skip flags you did not see.
+CLI: a table of commands and flags you found in `--help` output, the argument parser's definition, or the existing docs. Skip flags you did not see. Building the tool and running `--help` is the best source when the toolchain is installed.
 
 ```markdown
 | Command | What it does |
 | --- | --- |
-| `keel tail <file> --contains <text>` | Print lines that include the substring. |
-| `keel tail <file> -f` | Keep reading as the file grows. |
+| `logsift <file> --contains <text>` | Print the lines that contain the text. |
+| `logsift <file> --contains <text> --follow` | Keep reading as the file grows. |
 ```
 
 Library: a second example only when it shows a different entry point. Do not narrate the source file line by line.
@@ -194,7 +242,7 @@ Include when: a config file, a documented environment variable, or a settings ta
 ~~~~markdown
 ## Config
 
-Optional. A `.keel.toml` in the working directory sets the default filter.
+Optional. A `.logsift.toml` in the working directory sets the default pattern.
 
 ```toml
 contains = "ERROR"
@@ -226,14 +274,40 @@ Five items or fewer can be a normal list. More than that goes in `<details>`.
 <summary>Roadmap</summary>
 
 - Ship the filter flag.
-- Read the pattern from `.keel.toml`.
+- Read the pattern from `.logsift.toml`.
+
+</details>
+```
+
+### Callout
+
+Include when: something would stop the reader's first run. A required runtime version, a command that deletes data, a platform that is not supported. At most one per README.
+
+```markdown
+> [!NOTE]
+> Requires Python 3.11 or newer.
+```
+
+Put it directly above the step it affects. Do not use a callout for emphasis, for a tip the reader can live without, or to announce a release.
+
+### FAQ
+
+Include when: real questions exist. They come from the issue tracker, the existing docs, or a constraint the reader will hit (a platform, a version, a known limit in the code). Do not invent questions to fill the page.
+
+Each question is a `<details>` block, so the section stays short until the reader opens one.
+
+```html
+<details>
+<summary><b>Does it work on Windows?</b></summary>
+
+The answer, in two or three sentences, with the file or command that backs it.
 
 </details>
 ```
 
 ### Contributing
 
-Include when: the repo has a license that allows contributions, or a `CONTRIBUTING.md`. Link that file if it exists. List test and lint commands only when they are scripts you saw (`npm test`, `pytest`, `cargo test`).
+Include when: the repo has a license that allows contributions, or a `CONTRIBUTING.md`. Link that file if it exists. List test and lint commands only when the fact sheet has them under "Commands the repo defines" (`npm test`, `pytest`, `cargo test`).
 
 Two or three sentences. Do not add a code of conduct, a DCO, or a release process that is not written down.
 
@@ -257,7 +331,7 @@ The markup is in `references/github-rendering.md`. It is not a badge and it does
 
 ### Before and after
 
-Include when: the landing-page order is in effect. The "before" must be the repo's actual previous README, shortened if it is long, or a clearly labeled sample. Do not invent a strawman that the project never shipped.
+Include when: the landing-page order is in effect. The "before" must be the repo's actual previous README, shortened if it is long, or a clearly labeled sample. Do not invent a strawman that the project never shipped. Screenshots of both, side by side in a two-cell table, are the strongest form.
 
 ```html
 <table>

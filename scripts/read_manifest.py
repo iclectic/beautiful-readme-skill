@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Read package.json, pyproject.toml, and Cargo.toml into one JSON shape.
+"""Read package.json, pyproject.toml, Cargo.toml, and go.mod into one JSON shape.
 
 The output is what a README is allowed to quote: name, version, description,
-scripts, bins, and dependency names. It does not run the project and it does
-not look up a registry.
+scripts, bins, dependency names, and the repository URL the manifest
+declares. It does not run the project and it does not look up a registry.
 
     python3 scripts/read_manifest.py .
 """
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -100,6 +101,37 @@ def license_field(value: object) -> str | None:
     return None
 
 
+def clean_repo_url(value: object) -> str | None:
+    """Normalize a manifest repository field to a plain https URL when possible."""
+    if isinstance(value, dict):
+        value = value.get("url")
+    if not isinstance(value, str) or not value.strip():
+        return None
+    url = value.strip()
+    # npm shorthand: "owner/repo" or "github:owner/repo".
+    shorthand = re.match(r"^(?:github:)?([\w.-]+)/([\w.-]+)$", url)
+    if shorthand:
+        return f"https://github.com/{shorthand.group(1)}/{shorthand.group(2)}"
+    url = re.sub(r"^git\+", "", url)
+    scp = re.match(r"^(?:ssh://)?git@([^:/]+)[:/](.+)$", url)
+    if scp:
+        url = f"https://{scp.group(1)}/{scp.group(2)}"
+    url = re.sub(r"^git://", "https://", url)
+    return re.sub(r"\.git$", "", url.rstrip("/"))
+
+
+def first_url(urls: object, keys: tuple[str, ...]) -> str | None:
+    """Pick a URL from a [project.urls] style table, matching keys case-insensitively."""
+    if not isinstance(urls, dict):
+        return None
+    lowered = {str(key).lower(): value for key, value in urls.items()}
+    for key in keys:
+        value = lowered.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
 def summarize_exports(exports: object) -> dict | str | None:
     if isinstance(exports, str):
         return exports
@@ -128,6 +160,9 @@ def from_package_json(data: dict) -> dict:
         "version": data.get("version") if isinstance(data.get("version"), str) else None,
         "description": data.get("description") if isinstance(data.get("description"), str) else None,
         "license": license_field(data.get("license")),
+        "repository": clean_repo_url(data.get("repository")),
+        "homepage": data.get("homepage") if isinstance(data.get("homepage"), str) else None,
+        "keywords": [k for k in data.get("keywords") or [] if isinstance(k, str)][:12],
         "private": bool(data.get("private")) if "private" in data else None,
         "package_manager": data.get("packageManager") if isinstance(data.get("packageManager"), str) else None,
         "engines": string_map(data.get("engines")),
@@ -190,6 +225,14 @@ def from_pyproject(data: dict) -> dict:
         requires = poetry.get("dependencies", {}).get("python") if isinstance(poetry.get("dependencies"), dict) else None
         if not isinstance(requires, str):
             requires = None
+    urls = project.get("urls") or poetry.get("urls")
+    repository = first_url(urls, ("repository", "source", "source code", "code", "github"))
+    if repository is None and isinstance(poetry.get("repository"), str):
+        repository = poetry["repository"]
+    homepage = first_url(urls, ("homepage", "home", "documentation"))
+    if homepage is None and isinstance(poetry.get("homepage"), str):
+        homepage = poetry["homepage"]
+    keywords = project.get("keywords") or poetry.get("keywords") or []
     return {
         "source": "pyproject.toml",
         "ecosystem": "pypi",
@@ -197,6 +240,9 @@ def from_pyproject(data: dict) -> dict:
         "version": version,
         "description": description,
         "license": license_field(project.get("license")) or license_field(poetry.get("license")),
+        "repository": clean_repo_url(repository),
+        "homepage": homepage,
+        "keywords": [k for k in keywords if isinstance(k, str)][:12],
         "private": None,
         "package_manager": None,
         "engines": {},
@@ -225,6 +271,9 @@ def from_cargo(data: dict) -> dict:
         "version": package.get("version") if isinstance(package.get("version"), str) else None,
         "description": package.get("description") if isinstance(package.get("description"), str) else None,
         "license": license_field(package.get("license")),
+        "repository": clean_repo_url(package.get("repository")),
+        "homepage": package.get("homepage") if isinstance(package.get("homepage"), str) else None,
+        "keywords": [k for k in package.get("keywords") or [] if isinstance(k, str)][:12],
         "private": None,
         "package_manager": None,
         "engines": {},
@@ -240,17 +289,77 @@ def from_cargo(data: dict) -> dict:
     }
 
 
+def from_go_mod(path: Path) -> dict:
+    """go.mod has no description, license, or version. The module path is the name."""
+    module = None
+    go_version = None
+    requires: dict[str, str] = {}
+    in_block = False
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit(f"{path}: {exc}") from exc
+    for raw in text.splitlines():
+        line = raw.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if in_block:
+            if line == ")":
+                in_block = False
+            else:
+                parts = line.split()
+                requires[parts[0]] = parts[1] if len(parts) > 1 else ""
+            continue
+        if line.startswith("module "):
+            module = line.split(None, 1)[1].strip().strip('"')
+        elif line.startswith("go "):
+            go_version = line.split(None, 1)[1].strip()
+        elif line.startswith("require ("):
+            in_block = True
+        elif line.startswith("require "):
+            parts = line.split()
+            requires[parts[1]] = parts[2] if len(parts) > 2 else ""
+    repository = None
+    if module and re.match(r"^(github\.com|gitlab\.com|bitbucket\.org)/[^/]+/[^/]+", module):
+        repository = "https://" + "/".join(module.split("/")[:3])
+    return {
+        "source": "go.mod",
+        "ecosystem": "go",
+        "name": module,
+        "version": None,
+        "description": None,
+        "license": None,
+        "repository": repository,
+        "homepage": None,
+        "keywords": [],
+        "private": None,
+        "package_manager": None,
+        "engines": {"go": go_version} if go_version else {},
+        "scripts": {},
+        "bin": {},
+        "main": None,
+        "exports": None,
+        "dependencies": requires,
+        "dev_dependencies": {},
+        "peer_dependencies": {},
+        "python_requires": None,
+    }
+
+
 def read_manifests(root: Path) -> dict:
     manifests = []
     package_json = root / "package.json"
     pyproject = root / "pyproject.toml"
     cargo = root / "Cargo.toml"
+    go_mod = root / "go.mod"
     if package_json.is_file():
         manifests.append(from_package_json(load_json(package_json)))
     if pyproject.is_file():
         manifests.append(from_pyproject(load_toml(pyproject)))
     if cargo.is_file():
         manifests.append(from_cargo(load_toml(cargo)))
+    if go_mod.is_file():
+        manifests.append(from_go_mod(go_mod))
     primary = manifests[0] if manifests else None
     return {
         "path": str(root.resolve()),
@@ -261,7 +370,7 @@ def read_manifests(root: Path) -> dict:
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Normalize package.json, pyproject.toml, and Cargo.toml.")
+    parser = argparse.ArgumentParser(description="Normalize package.json, pyproject.toml, Cargo.toml, and go.mod.")
     parser.add_argument("path", nargs="?", default=".", help="Repository root. Defaults to the current directory.")
     return parser.parse_args(argv)
 

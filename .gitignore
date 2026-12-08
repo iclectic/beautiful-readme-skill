@@ -5,9 +5,9 @@ __pycache__/
 .venv/
 venv/
 
-# Local preview renders. The SVG heroes are committed on purpose.
+# Local preview renders from scripts/preview.py. Images under assets/ are committed on purpose.
 preview/
-*.png
+preview*.html
 
 # Editor and OS
 .DS_Store
@@ -17,3 +17,6 @@ preview/
 # Secrets
 .env
 .env.*
+
+# Build output
+target/
