@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Honest slot for a demo GIF. This is not a screenshot.
+  Replace the file, or point the README at a real GIF, when one exists.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Demo placeholder</title>
+  <desc id="desc">Replace this frame with a 12-second GIF of the skill writing a README.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F4EE"/>
+      <stop offset="100%" stop-color="#EBE4D6"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#bg)"/>
+  <g fill="none" stroke="#D9CBB6" stroke-width="1.5">
+    <circle cx="980" cy="-10" r="160"/>
+    <circle cx="980" cy="-10" r="240"/>
+    <circle cx="-10" cy="550" r="120"/>
+  </g>
+  <rect x="48" y="48" width="864" height="444" fill="none" stroke="#D9CBB6" stroke-width="1.5"/>
+  <text x="480" y="230" text-anchor="middle" fill="#1A1714" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="42" font-weight="700">Demo</text>
+  <text x="480" y="278" text-anchor="middle" fill="#5E584E" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="400">Replace this frame with a 12-second GIF.</text>
+  <text x="480" y="314" text-anchor="middle" fill="#5E584E" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="400">The plain README first, then the one this skill writes.</text>
+</svg>

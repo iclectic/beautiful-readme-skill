@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Dark hero template for beautiful-readme.
+
+  Same geometry as banner-template.svg so the light and dark heroes do not
+  jump when the theme changes. scripts/generate_banner.py fills the
+  placeholders from the dark scheme of the chosen palette. Keep the two templates aligned
+  if you move a shape.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="400" viewBox="0 0 960 400" role="img" aria-labelledby="title desc">
+  <title id="title">{{NAME}}</title>
+  <desc id="desc">{{TAGLINE}}</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="{{BG0}}"/>
+      <stop offset="100%" stop-color="{{BG1}}"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="400" fill="url(#bg)"/>
+  <g fill="none" stroke="{{MOTIF}}" stroke-width="1.5">
+    <circle cx="980" cy="-20" r="170"/>
+    <circle cx="980" cy="-20" r="250"/>
+    <circle cx="980" cy="-20" r="330"/>
+    <circle cx="-20" cy="420" r="110"/>
+    <circle cx="-20" cy="420" r="180"/>
+  </g>
+  <circle cx="980" cy="-20" r="210" fill="none" stroke="{{ACCENT}}" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect x="452" y="{{RULE_Y}}" width="56" height="4" rx="2" fill="{{ACCENT}}"/>
+  <text x="480" y="{{NAME_Y}}" text-anchor="middle" fill="{{INK}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{NAME_SIZE}}" font-weight="700">{{NAME}}</text>
+  <text x="480" y="{{TAG_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE}}</text>
+  <text x="480" y="{{TAG2_Y}}" text-anchor="middle" fill="{{MUTED}}" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="{{TAG_SIZE}}" font-weight="400">{{TAGLINE2}}</text>
+</svg>
